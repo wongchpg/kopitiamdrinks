@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Kopitiam Order Taker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a0f00;
+    --surface: #2a1a08;
+    --surface2: #3a2510;
+    --accent: #d4892a;
+    --accent2: #f5c05a;
+    --text: #f5e8d0;
+    --muted: #a08060;
+    --danger: #c0392b;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* iOS Safari fix: make body tappable */
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 40px;
+    cursor: pointer;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 2px solid var(--accent);
+    padding: 18px 20px 14px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    cursor: default;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    color: var(--accent2);
+    letter-spacing: 0.02em;
+  }
+
+  header p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .container { padding: 16px; max-width: 480px; margin: 0 auto; cursor: default; }
+
+  .form-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 20px;
+    border: 1px solid var(--surface2);
+  }
+
+  .form-card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .field { margin-bottom: 14px; }
+
+  select, input[type="text"], input[type="number"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid #5a3a18;
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    padding: 10px 12px;
+    appearance: none;
+    -webkit-appearance: none;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  select:focus, input:focus { border-color: var(--accent); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .chip {
+    background: var(--surface2);
+    border: 1.5px solid #5a3a18;
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    user-select: none;
+    -webkit-user-select: none;
+    color: var(--text);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .chip.selected {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1a0f00;
+    font-weight: 600;
+  }
+
+  .qty-row { display: flex; align-items: center; gap: 16px; }
+
+  .qty-btn {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1.5px solid #5a3a18;
+    color: var(--text);
+    font-size: 1.4rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .qty-btn:hover { border-color: var(--accent); }
+
+  .qty-val {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent2);
+    min-width: 28px;
+    text-align: center;
+  }
+
+  .add-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #1a0f00;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 4px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .add-btn:active { opacity: 0.85; }
+
+  .order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .order-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--accent);
+  }
+
+  .order-count {
+    background: var(--accent);
+    color: #1a0f00;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 30px 0;
+    border: 2px dashed var(--surface2);
+    border-radius: var(--radius);
+  }
+
+  .empty-state .icon { font-size: 2rem; margin-bottom: 8px; }
+
+  .group-card {
+    background: var(--surface);
+    border: 1px solid var(--surface2);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+    animation: slideIn 0.25s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .group-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--surface2);
+    gap: 10px;
+  }
+
+  .group-name {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--accent2);
+    flex: 1;
+  }
+
+  .group-total {
+    font-size: 0.8rem;
+    color: #1a0f00;
+    background: var(--accent);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .group-del {
+    background: none;
+    border: 1.5px solid #5a3a18;
+    border-radius: 8px;
+    color: var(--muted);
+    padding: 6px 10px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .group-del:active { color: var(--danger); border-color: var(--danger); }
+
+  .variant-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--surface2);
+  }
+
+  .variant-row:last-child { border-bottom: none; }
+
+  .variant-qty {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 30px;
+  }
+
+  .variant-desc {
+    font-size: 0.88rem;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .variant-note {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .variant-del {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .variant-del:active { color: var(--danger); }
+
+  .summary-bar {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .summary-bar strong { color: var(--accent2); font-size: 1rem; }
+
+  .total-cost-bar {
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .total-cost-bar strong {
+    color: var(--accent2);
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  .clear-btn {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    color: var(--danger);
+    border: 1.5px solid var(--danger);
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 12px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .clear-btn:active { background: var(--danger); color: #fff; }
+
+  .prices-toggle {
+    width: 100%;
+    padding: 11px 14px;
+    background: transparent;
+    color: var(--muted);
+    border: 1.5px solid var(--surface2);
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 16px;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .prices-toggle:active { border-color: var(--accent); color: var(--accent); }
+
+  .prices-panel {
+    background: var(--surface);
+    border: 1px solid var(--surface2);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 20px;
+    display: none;
+  }
+
+  .prices-panel h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+
+  .price-group-title {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 12px 0 6px;
+    border-bottom: 1px solid var(--surface2);
+    padding-bottom: 4px;
+  }
+
+  .price-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    gap: 10px;
+  }
+
+  .price-label { font-size: 0.88rem; color: var(--text); flex: 1; }
+  .price-prefix { font-size: 0.85rem; color: var(--muted); }
+
+  .price-input {
+    width: 80px;
+    background: var(--surface2);
+    border: 1px solid #5a3a18;
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    padding: 6px 10px;
+    outline: none;
+    text-align: right;
+    -webkit-appearance: none;
+  }
+
+  .price-input:focus { border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>☕ Kopitiam Order</h1>
+  <p>Record drinks for your table, fast</p>
+</header>
+
+<div class="container">
+
+  <!-- PRICES TOGGLE -->
+  <button class="prices-toggle" id="prices-toggle">⚙ Edit Drink Prices</button>
+
+  <!-- PRICES PANEL -->
+  <div class="prices-panel" id="prices-panel">
+    <h3>Drink Prices (S$)</h3>
+
+    <div class="price-group-title">Kopi (Coffee)</div>
+    <div class="price-row"><span class="price-label">Kopi</span><span class="price-prefix">$</span><input class="price-input" data-drink="Kopi" type="number" step="0.10" min="0" value="1.40"></div>
+    <div class="price-row"><span class="price-label">Kopi-O</span><span class="price-prefix">$</span><input class="price-input" data-drink="Kopi-O" type="number" step="0.10" min="0" value="1.20"></div>
+    <div class="price-row"><span class="price-label">Kopi-C</span><span class="price-prefix">$</span><input class="price-input" data-drink="Kopi-C" type="number" step="0.10" min="0" value="1.40"></div>
+
+    <div class="price-group-title">Teh (Tea)</div>
+    <div class="price-row"><span class="price-label">Teh</span><span class="price-prefix">$</span><input class="price-input" data-drink="Teh" type="number" step="0.10" min="0" value="1.40"></div>
+    <div class="price-row"><span class="price-label">Teh-O</span><span class="price-prefix">$</span><input class="price-input" data-drink="Teh-O" type="number" step="0.10" min="0" value="1.20"></div>
+    <div class="price-row"><span class="price-label">Teh-C</span><span class="price-prefix">$</span><input class="price-input" data-drink="Teh-C" type="number" step="0.10" min="0" value="1.40"></div>
+    <div class="price-row"><span class="price-label">Teh Tarik</span><span class="price-prefix">$</span><input class="price-input" data-drink="Teh Tarik" type="number" step="0.10" min="0" value="1.60"></div>
+    <div class="price-row"><span class="price-label">Teh Halia</span><span class="price-prefix">$</span><input class="price-input" data-drink="Teh Halia" type="number" step="0.10" min="0" value="1.60"></div>
+
+    <div class="price-group-title">Milo & Others</div>
+    <div class="price-row"><span class="price-label">Milo</span><span class="price-prefix">$</span><input class="price-input" data-drink="Milo" type="number" step="0.10" min="0" value="1.80"></div>
+    <div class="price-row"><span class="price-label">Milo Dinosaur</span><span class="price-prefix">$</span><input class="price-input" data-drink="Milo Dinosaur" type="number" step="0.10" min="0" value="2.50"></div>
+    <div class="price-row"><span class="price-label">Milo Godzilla</span><span class="price-prefix">$</span><input class="price-input" data-drink="Milo Godzilla" type="number" step="0.10" min="0" value="3.00"></div>
+    <div class="price-row"><span class="price-label">Horlicks</span><span class="price-prefix">$</span><input class="price-input" data-drink="Horlicks" type="number" step="0.10" min="0" value="1.80"></div>
+    <div class="price-row"><span class="price-label">Ovaltine</span><span class="price-prefix">$</span><input class="price-input" data-drink="Ovaltine" type="number" step="0.10" min="0" value="1.80"></div>
+    <div class="price-row"><span class="price-label">Barley</span><span class="price-prefix">$</span><input class="price-input" data-drink="Barley" type="number" step="0.10" min="0" value="1.60"></div>
+    <div class="price-row"><span class="price-label">Chrysanthemum Tea</span><span class="price-prefix">$</span><input class="price-input" data-drink="Chrysanthemum Tea" type="number" step="0.10" min="0" value="1.60"></div>
+    <div class="price-row"><span class="price-label">Lime Juice</span><span class="price-prefix">$</span><input class="price-input" data-drink="Lime Juice" type="number" step="0.10" min="0" value="1.80"></div>
+    <div class="price-row"><span class="price-label">Bandung</span><span class="price-prefix">$</span><input class="price-input" data-drink="Bandung" type="number" step="0.10" min="0" value="1.60"></div>
+    <div class="price-row"><span class="price-label">Ayataka</span><span class="price-prefix">$</span><input class="price-input" data-drink="Ayataka" type="number" step="0.10" min="0" value="2.00"></div>
+    <div class="price-row"><span class="price-label">Green Tea</span><span class="price-prefix">$</span><input class="price-input" data-drink="Green Tea" type="number" step="0.10" min="0" value="1.80"></div>
+    <div class="price-row"><span class="price-label">Sky Juice (Water)</span><span class="price-prefix">$</span><input class="price-input" data-drink="Sky Juice (Water)" type="number" step="0.10" min="0" value="0.30"></div>
+
+    <div class="price-group-title">Variation Add-ons</div>
+    <div class="price-row"><span class="price-label">Cold / Iced</span><span class="price-prefix">+$</span><input class="price-input" data-drink="__cold_addon__" type="number" step="0.10" min="0" value="0.20"></div>
+    <div class="price-row"><span class="price-label">Custom / Unknown drink</span><span class="price-prefix">$</span><input class="price-input" data-drink="__custom_default__" type="number" step="0.10" min="0" value="1.80"></div>
+  </div>
+
+  <!-- FORM -->
+  <div class="form-card">
+    <h2>Add a Drink</h2>
+
+    <div class="field">
+      <label>Drink</label>
+      <select id="drink">
+        <optgroup label="Kopi (Coffee)">
+          <option>Kopi</option>
+          <option>Kopi-O</option>
+          <option>Kopi-C</option>
+        </optgroup>
+        <optgroup label="Teh (Tea)">
+          <option>Teh</option>
+          <option>Teh-O</option>
+          <option>Teh-C</option>
+          <option>Teh Tarik</option>
+          <option>Teh Halia</option>
+        </optgroup>
+        <optgroup label="Milo & Others">
+          <option>Milo</option>
+          <option>Milo Dinosaur</option>
+          <option>Milo Godzilla</option>
+          <option>Horlicks</option>
+          <option>Ovaltine</option>
+          <option>Barley</option>
+          <option>Chrysanthemum Tea</option>
+          <option>Lime Juice</option>
+          <option>Bandung</option>
+          <option>Ayataka</option>
+          <option>Green Tea</option>
+          <option>Sky Juice (Water)</option>
+        </optgroup>
+        <option value="__custom__">Other (type below)</option>
+      </select>
+    </div>
+
+    <div class="field" id="custom-field" style="display:none">
+      <label>Custom Drink Name</label>
+      <input type="text" id="custom-drink" placeholder="e.g. Yuan Yang">
+    </div>
+
+    <div class="field">
+      <label>Temperature</label>
+      <div class="chips" id="temp-chips">
+        <div class="chip selected" data-group="temp">Hot</div>
+        <div class="chip" data-group="temp">Cold</div>
+        <div class="chip" data-group="temp">Iced</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Sugar</label>
+      <div class="chips" id="sugar-chips">
+        <div class="chip selected" data-group="sugar">Normal</div>
+        <div class="chip" data-group="sugar">Less Sugar</div>
+        <div class="chip" data-group="sugar">Kosong</div>
+        <div class="chip" data-group="sugar">Extra Sweet</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Quantity</label>
+      <div class="qty-row">
+        <button type="button" class="qty-btn" id="qty-minus">−</button>
+        <span class="qty-val" id="qty-display">1</span>
+        <button type="button" class="qty-btn" id="qty-plus">+</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Special Note (optional)</label>
+      <input type="text" id="note" placeholder="e.g. extra strong, no ice please">
+    </div>
+
+    <button type="button" class="add-btn" id="add-btn">+ Add to Order</button>
+  </div>
+
+  <!-- ORDER LIST -->
+  <div class="order-header">
+    <h2>Order List</h2>
+    <span class="order-count" id="order-count">0 items</span>
+  </div>
+
+  <div id="order-list">
+    <div class="empty-state">
+      <div class="icon">🧋</div>
+      No orders yet. Add a drink above!
+    </div>
+  </div>
+
+  <div id="order-footer" style="display:none">
+    <div class="summary-bar">
+      <span>Total drinks</span>
+      <strong id="total-count">0</strong>
+    </div>
+    <div class="total-cost-bar">
+      <span>Estimated total</span>
+      <strong id="total-cost">$0.00</strong>
+    </div>
+    <button type="button" class="clear-btn" id="clear-btn">🗑 Clear All Orders</button>
+  </div>
+
+</div>
+
+<script>
+  var orders = [];
+  var qty = 1;
+
+  // Warn on refresh/close if orders exist
+  window.addEventListener('beforeunload', function(e) {
+    if (orders.length > 0) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  // Prices toggle
+  document.getElementById('prices-toggle').addEventListener('click', function() {
+    var panel = document.getElementById('prices-panel');
+    var isOpen = panel.style.display === 'block';
+    panel.style.display = isOpen ? 'none' : 'block';
+    this.textContent = isOpen ? '⚙ Edit Drink Prices' : '✕ Close Prices';
+  });
+
+  // Qty buttons
+  document.getElementById('qty-minus').addEventListener('click', function() {
+    if (qty > 1) { qty--; document.getElementById('qty-display').textContent = qty; }
+  });
+  document.getElementById('qty-plus').addEventListener('click', function() {
+    qty++;
+    document.getElementById('qty-display').textContent = qty;
+  });
+
+  // Chip selection — use touchend for iOS, click for others
+  function setupChips() {
+    document.querySelectorAll('.chip').forEach(function(chip) {
+      function selectChip(e) {
+        e.preventDefault();
+        var group = chip.getAttribute('data-group');
+        document.querySelectorAll('.chip[data-group="' + group + '"]').forEach(function(c) {
+          c.classList.remove('selected');
+        });
+        chip.classList.add('selected');
+      }
+      chip.addEventListener('touchend', selectChip, { passive: false });
+      chip.addEventListener('click', selectChip);
+    });
+  }
+  setupChips();
+
+  // Custom drink toggle
+  document.getElementById('drink').addEventListener('change', function() {
+    document.getElementById('custom-field').style.display = this.value === '__custom__' ? 'block' : 'none';
+  });
+
+  function getSelected(group) {
+    var el = document.querySelector('.chip.selected[data-group="' + group + '"]');
+    return el ? el.textContent.trim() : '';
+  }
+
+  function getPrice(drinkName, temp) {
+    var baseInput = document.querySelector('.price-input[data-drink="' + drinkName + '"]');
+    var base = baseInput ? parseFloat(baseInput.value) || 0 : null;
+    if (base === null) {
+      var customInput = document.querySelector('.price-input[data-drink="__custom_default__"]');
+      base = customInput ? parseFloat(customInput.value) || 0 : 1.80;
+    }
+    var addon = 0;
+    if (temp === 'Cold' || temp === 'Iced') {
+      var addonInput = document.querySelector('.price-input[data-drink="__cold_addon__"]');
+      addon = addonInput ? parseFloat(addonInput.value) || 0 : 0.20;
+    }
+    return base + addon;
+  }
+
+  // Add order
+  document.getElementById('add-btn').addEventListener('click', function() {
+    var drinkSel = document.getElementById('drink');
+    var drink = drinkSel.value === '__custom__'
+      ? (document.getElementById('custom-drink').value.trim() || 'Unknown Drink')
+      : drinkSel.value;
+
+    var temp = getSelected('temp');
+    var sugar = getSelected('sugar');
+    var note = document.getElementById('note').value.trim();
+
+    var existing = null;
+    for (var j = 0; j < orders.length; j++) {
+      if (orders[j].drink === drink && orders[j].temp === temp && orders[j].sugar === sugar) {
+        existing = orders[j];
+        break;
+      }
+    }
+
+    if (existing) {
+      existing.qty += qty;
+    } else {
+      orders.push({ id: Date.now(), drink: drink, temp: temp, sugar: sugar, note: note, qty: qty });
+    }
+
+    document.getElementById('note').value = '';
+    qty = 1;
+    document.getElementById('qty-display').textContent = '1';
+    renderOrders();
+
+    var btn = document.getElementById('add-btn');
+    btn.textContent = '✓ Added!';
+    setTimeout(function() { btn.textContent = '+ Add to Order'; }, 800);
+  });
+
+  // Clear all
+  document.getElementById('clear-btn').addEventListener('click', function() {
+    if (confirm('Clear all orders?')) { orders = []; renderOrders(); }
+  });
+
+  // Remove single variant
+  function removeOrder(id) {
+    orders = orders.filter(function(o) { return o.id !== id; });
+    renderOrders();
+  }
+
+  // Remove all variants of a drink
+  function removeGroup(drinkName) {
+    orders = orders.filter(function(o) { return o.drink !== drinkName; });
+    renderOrders();
+  }
+
+  function renderOrders() {
+    var list = document.getElementById('order-list');
+    var totalDrinks = orders.reduce(function(sum, o) { return sum + o.qty; }, 0);
+
+    var totalCost = 0;
+    for (var k = 0; k < orders.length; k++) {
+      totalCost += getPrice(orders[k].drink, orders[k].temp) * orders[k].qty;
+    }
+
+    var groupNames = [];
+    var groups = {};
+    for (var i = 0; i < orders.length; i++) {
+      var o = orders[i];
+      if (!groups[o.drink]) { groups[o.drink] = []; groupNames.push(o.drink); }
+      groups[o.drink].push(o);
+    }
+
+    document.getElementById('order-count').textContent = groupNames.length + (groupNames.length === 1 ? ' drink type' : ' drink types');
+    document.getElementById('total-count').textContent = totalDrinks;
+    document.getElementById('total-cost').textContent = '$' + totalCost.toFixed(2);
+    document.getElementById('order-footer').style.display = orders.length > 0 ? 'block' : 'none';
+
+    if (orders.length === 0) {
+      list.innerHTML = '<div class="empty-state"><div class="icon">🧋</div>No orders yet. Add a drink above!</div>';
+      return;
+    }
+
+    var html = '';
+    for (var g = 0; g < groupNames.length; g++) {
+      var drinkName = groupNames[g];
+      var variants = groups[drinkName];
+      var groupTotal = variants.reduce(function(sum, o) { return sum + o.qty; }, 0);
+
+      var variantRows = '';
+      for (var v = 0; v < variants.length; v++) {
+        var o = variants[v];
+        var parts = [];
+        if (o.temp) parts.push(o.temp);
+        if (o.sugar && o.sugar !== 'Normal') parts.push(o.sugar);
+        var desc = parts.length ? parts.join(', ') : 'Normal';
+        var noteSpan = o.note ? ' <span class="variant-note">(' + o.note + ')</span>' : '';
+
+        variantRows += '<div class="variant-row">'
+          + '<span class="variant-qty">' + o.qty + '&times;</span>'
+          + '<span class="variant-desc">' + desc + noteSpan + '</span>'
+          + '<button type="button" class="variant-del" onclick="removeOrder(' + o.id + ')">&#x2715;</button>'
+          + '</div>';
+      }
+
+      var safeName = drinkName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      html += '<div class="group-card">'
+        + '<div class="group-header">'
+        + '<span class="group-name">' + drinkName + '</span>'
+        + '<span class="group-total">' + groupTotal + ' cup' + (groupTotal > 1 ? 's' : '') + '</span>'
+        + '<button type="button" class="group-del" onclick="removeGroup(\'' + safeName + '\')">&#x2715;</button>'
+        + '</div>'
+        + variantRows
+        + '</div>';
+    }
+
+    list.innerHTML = html;
+  }
+
+  // Update total cost live when prices change
+  document.querySelectorAll('.price-input').forEach(function(input) {
+    input.addEventListener('input', function() { renderOrders(); });
+  });
+</script>
+</body>
+</html>
